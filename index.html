@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch-to-Life | CS180 Final Project</title>
+<meta name="description" content="Draw a creature in the air with your finger, then watch it copy your movements.">
+<style>
+  :root { --paper:#f8f5ee; --ink:#1c1b19; --muted:#625d54; --accent:#a8500f; --line:#ddd6c8; --card:#fff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main, header, footer { max-width:820px; margin:0 auto; padding:0 20px; }
+  header { padding-top:64px; }
+  h1 { font-size:clamp(2.2rem,7vw,3.4rem); line-height:1.1; margin:0 0 12px; letter-spacing:-.02em; }
+  h2 { margin:56px 0 12px; font-size:1.5rem; border-bottom:3px solid var(--ink); padding-bottom:6px; }
+  h3 { margin:28px 0 4px; font-size:1.1rem; }
+  .lead { font-size:1.2rem; color:var(--muted); margin:0 0 20px; }
+  a { color:var(--accent); }
+  nav a { margin-right:18px; display:inline-block; }
+  figure { margin:24px 0; }
+  img, video { display:block; max-width:100%; height:auto; margin:0 auto; border:1px solid var(--line); border-radius:8px; background:var(--card); }
+  video { width:100%; }
+  figcaption { font-size:.9rem; color:var(--muted); margin-top:8px; text-align:center; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:end; }
+  .pair img { height:300px; object-fit:contain; width:100%; padding:10px; }
+  code, pre { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.9em; }
+  pre { background:var(--ink); color:#f4efe4; padding:16px; border-radius:8px; overflow-x:auto; }
+  footer { padding-top:48px; padding-bottom:48px; color:var(--muted); font-size:.9rem; }
+  @media (max-width:560px) { .pair { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sketch-to-Life</h1>
+  <p class="lead">Draw a creature in the air with your finger, then watch it copy your movements live in the camera feed.</p>
+  <nav><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#limits">Limitations</a><a href="https://github.com/clairetsu/cs180-sketch-to-life">Code</a></nav>
+</header>
+<main>
+  <section id="demo">
+    <h2>Demo</h2>
+    <figure>
+      <video src="demo.mp4" poster="demo_poster.jpg" controls autoplay muted loop playsinline></video>
+      <figcaption>The example cat (right) copying a scripted stick-figure pose (green). These are synthetic poses, not a webcam recording.</figcaption>
+    </figure>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+
+    <h3>1. Draw</h3>
+    <p>MediaPipe Hand Landmarker tracks the point between thumb and index finger. Pinching puts the pen down. A One Euro filter smooths jitter, near-closed outlines are closed, and the shape is filled into a transparent cutout.</p>
+
+    <h3>2. Rig</h3>
+    <p>The creature gets 13 joints, either clicked by hand or predicted by the pretrained pose model from Animated Drawings (a ResNet-50 that outputs keypoint heatmaps). The drawing is then cut into 10 rigid pieces: torso, head, and upper and lower arms and legs.</p>
+    <div class="pair">
+      <figure><img src="cat.png" alt="Line drawing of a cat creature"><figcaption>Input drawing</figcaption></figure>
+      <figure><img src="pieces.png" alt="The cat colored by body part with its skeleton"><figcaption>Each color moves as one piece</figcaption></figure>
+    </div>
+
+    <h3>3. Animate</h3>
+    <p>MediaPipe Pose Landmarker tracks your body. Each creature limb copies the <em>direction</em> of yours but keeps its own length, so a stubby-legged cat stays stubby. The lowest foot is kept on a ground line, so a squat makes the creature crouch instead of float.</p>
+    <figure>
+      <img src="offline_poses.png" alt="Five test poses: rest, wave, T-pose, squat and lean">
+      <figcaption>Offline test poses, with render time per frame.</figcaption>
+    </figure>
+
+    <h3>Experimental 2.5D mode</h3>
+    <p>Following Sections 4.1–4.3 of <a href="https://arxiv.org/abs/2502.17866">Animating Childlike Drawings with 2.5D Character Rigs</a>, this mode uses 3D pose landmarks to keep bends toward the camera visible, orders limbs by depth, switches to a back view when you turn around, and deforms a triangle mesh with as-rigid-as-possible skinning.</p>
+  </section>
+
+  <section id="limits">
+    <h2>Limitations</h2>
+    <ul>
+      <li>Rigid pieces show seams and outline fragments at the joints. The 2.5D mesh reduces them but can fold in extreme poses.</li>
+      <li>The creature must be upright, face the camera, and have two arms and two separate legs.</li>
+      <li>Air-drawn outlines need to be roughly closed for the fill to work.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Run it yourself</h2>
+<pre><code>pip install -r requirements.txt
+python puppet.py examples/cat.png</code></pre>
+  </section>
+
+  <section>
+    <h2>References</h2>
+    <ul>
+      <li>Smith et al., <em>A Method for Animating Children's Drawings of the Human Figure</em>, 2023 (<a href="https://github.com/facebookresearch/AnimatedDrawings">code</a>).</li>
+      <li>Smith, He and Ye, <a href="https://arxiv.org/abs/2502.17866">Animating Childlike Drawings with 2.5D Character Rigs</a>.</li>
+      <li>Casiez et al., <em>1€ Filter</em>, 2012.</li>
+      <li><a href="https://ai.google.dev/edge/mediapipe/solutions/guide">MediaPipe</a> hand and pose landmarkers.</li>
+    </ul>
+  </section>
+</main>
+<footer>CS180 final project, UC Berkeley.</footer>
+</body>
+</html>
