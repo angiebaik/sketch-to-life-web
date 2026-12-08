@@ -23,6 +23,10 @@
   figcaption { font-size:.9rem; color:var(--muted); margin-top:8px; text-align:center; }
   .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:end; }
   .pair img { height:300px; object-fit:contain; width:100%; padding:10px; }
+  h4 { margin:26px 0 4px; font-size:1rem; }
+  table.compare { width:100%; border-collapse:collapse; margin:24px 0; font-size:.92rem; background:var(--card); }
+  table.compare th, table.compare td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  table.compare thead th { background:var(--paper); }
   .legend-green { color:#1f8a2e; font-weight:600; }
   .legend-red { color:#c62828; font-weight:600; }
   code, pre { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.9em; }
@@ -89,24 +93,48 @@
 
     <h3>From rigid paper-puppet pieces to smooth bending</h3>
     <p>The first version moved the drawing like a paper puppet. Every pixel was assigned to its nearest bone, which cut the drawing into 10 rigid pieces: torso, head, and the upper and lower arms and legs. Each frame, every piece rotated as one solid unit to match the user's pose. To hide gaps, the piece underneath at each joint also got a small disc of its neighbor. It still looked rough around the joints, though. When an elbow or knee bent, the two pieces overlapped or pulled apart at a sharp crease, and bits of outline from one piece stuck out over the other.</p>
+    <p>We fixed this in two steps. The first attempt was replaced, but its ideas carried over into the second.</p>
+
+    <h4>First attempt: blending neighboring bones (later replaced)</h4>
+    <ul>
+      <li><strong>Building the mesh.</strong> We scattered points along the drawing's outline, on a grid inside it, and at the joints, then connected them into triangles (Delaunay triangulation). Triangles that crossed empty space, like the gap between an arm and the body, were dropped.</li>
+      <li><strong>Blend weights.</strong> Each mesh point took its scores from the rigid cutter (how close it is to each bone) and turned them into weights: <code>w = exp(-(score - best score) / &tau;)</code>, where &tau; sets how far a bend spreads around a joint (3.5% of the creature's height). A point could only blend its own bone with that bone's parent or children, so an arm hanging next to a leg never blended with it.</li>
+      <li><strong>Moving it each frame.</strong> Each point moved to a plain weighted average of its bones' movements (linear blend skinning): one step, no solver. Rendering took about 5 to 7 ms per frame. We found each pixel's triangle, undid that triangle's transform, and resampled the image once.</li>
+      <li><strong>A patch for streaks.</strong> Some triangles had corners on unrelated bones, for example at the shoulder, where the head and arm meet. When those bones moved apart, the triangles stretched into long streaks, so we made them move rigidly with the torso instead.</li>
+      <li><strong>The weakness.</strong> Averaging rotations makes the shape shrink and pinch at joints that bend a lot, and nothing pulls it back toward its original form. The weights were also measured as straight-line distance across the image, not along the drawing, which is why the parent/child rule and the streak patch were needed.</li>
+    </ul>
+
+    <h4>Version 2: an as-rigid-as-possible (ARAP) mesh</h4>
+    <ul>
+      <li><strong>A better mesh.</strong> A constrained, quality triangulation follows the drawing's actual outline, holes included, and keeps triangles small and well shaped. Each joint is inserted as a mesh point and acts as a handle.</li>
+      <li><strong>Keeping the shape.</strong> The joint points are pinned to where the skeleton says they go. Each solver iteration then finds the best rotation for the neighborhood around every point and solves one sparse linear system for the new positions. That system's matrix is factored once at the start, so each solve is fast. The result keeps every small region of the drawing as close to its original shape as it can, so limbs bend without pinching.</li>
+      <li><strong>A good starting guess.</strong> ARAP improves its answer over a few iterations, so where it starts matters. It starts from a blend of the bones' movements, using harmonic weights. Points deep inside a body part are locked to that part's bone, and the weights in between spread through the mesh itself rather than across open space. An arm resting next to a leg is not connected to it through the mesh, so the two never blend, with no parent/child rule needed.</li>
+      <li><strong>Picking up where the last frame left off.</strong> On top of that guess, each frame reuses the previous frame's ARAP correction, and the correction resets when tracking is lost. On our cat over a scripted motion, 2 iterations started this way reached lower error than 5 iterations of the old start (339.7 vs 344.2), with fewer folded triangles and about a third less time. That headroom lets several creatures run at once; the multiplayer mode uses 3 iterations.</li>
+      <li><strong>Drawing order.</strong> Triangles are grouped by bone and painted from farthest to nearest using each limb's 2.5D depth, so a limb that swings toward the camera covers the body.</li>
+    </ul>
+
+    <table class="compare">
+      <thead><tr><th></th><th>First attempt (blending, replaced)</th><th>Version 2 (ARAP)</th></tr></thead>
+      <tbody>
+        <tr><th>Mesh</th><td>Delaunay triangles over grid and outline points</td><td>Constrained quality triangulation that follows the outline, holes kept</td></tr>
+        <tr><th>Weights</th><td>From the rigid cutter's distance scores, limited to parent and child bones</td><td>Harmonic weights that spread through the mesh</td></tr>
+        <tr><th>Deformation</th><td>One weighted average, no solver</td><td>Iterative ARAP solve with the joints pinned</td></tr>
+        <tr><th>Shape at sharp bends</th><td>Pinches; needed a streak patch</td><td>Holds: each region stays close to rigid</td></tr>
+        <tr><th>Frame to frame</th><td>Each frame computed from scratch</td><td>Starts from the last frame's correction</td></tr>
+      </tbody>
+    </table>
+    <p>The first attempt's ideas live on in version 2, done better. Its linear blend is now just ARAP's starting guess. Its distance-based weights became mesh-based harmonic weights. And its streak patch is no longer needed, because ARAP holds the shape together.</p>
+
     <figure>
-      <video src="images/rigid_vs_smooth.mp4" poster="images/rigid_vs_smooth_poster.jpg" controls autoplay muted loop playsinline aria-label="The example cat moving through the same poses in version 1 (rigid pieces) and version 2 (smooth mesh)"></video>
-      <figcaption>The example cat moving through the same scripted poses in version 1 (rigid pieces, left) and version 2 (smooth mesh, right). Watch the shoulders and hips: version 1 opens gaps and leaves stray bits of outline, and version 2 stays in one piece.</figcaption>
+      <video src="images/rigid_vs_smooth.mp4" poster="images/rigid_vs_smooth_poster.jpg" controls autoplay muted loop playsinline aria-label="The example cat moving through the same poses in version 1 (rigid pieces) and version 2 (ARAP mesh)"></video>
+      <figcaption>The example cat moving through the same scripted poses in version 1 (rigid pieces, left) and version 2 (ARAP mesh, right). Watch the shoulders and hips: version 1 opens gaps and leaves stray bits of outline, and version 2 stays in one piece.</figcaption>
     </figure>
     <p>Here are both versions live on camera:</p>
     <div class="pair">
       <figure><video src="images/rigid_live_demo.mp4" poster="images/rigid_live_demo_poster.jpg" controls muted loop playsinline aria-label="Version 1 live: the cat creature copying a person's arm and leg movements with rigid pieces"></video><figcaption>Version 1 live: rigid pieces</figcaption></figure>
-      <figure><video src="images/smooth_live_demo.mp4" poster="images/smooth_live_demo_poster.jpg" controls muted loop playsinline aria-label="Version 2 live: the cat creature copying a person's movements with the smooth mesh"></video><figcaption>Version 2 live: smooth mesh</figcaption></figure>
+      <figure><video src="images/smooth_live_demo.mp4" poster="images/smooth_live_demo_poster.jpg" controls muted loop playsinline aria-label="Version 2 live: the cat creature copying a person's movements with the ARAP mesh"></video><figcaption>Version 2 live: ARAP mesh</figcaption></figure>
     </div>
-    <p>The second version bends the drawing like a sheet of rubber instead of hinged cardboard:</p>
-    <ul>
-      <li><strong>A mesh over the drawing.</strong> We cover the drawing's outline with a mesh of small triangles and pin a vertex at each joint. Moving the joints now pulls on a connected surface instead of on separate pieces.</li>
-      <li><strong>A smooth first guess.</strong> Each mesh point blends the motion of the bones near it (linear blend skinning). The blend weights spread through the mesh itself (harmonic weights), so points near the elbow follow both the upper and lower arm, and a hand resting on a hip doesn't drag the leg with it.</li>
-      <li><strong>Keeping the shape (ARAP).</strong> Starting from that guess, an "as-rigid-as-possible" solver adjusts the mesh so every triangle stays as close to its original shape as it can while the joints stay pinned. The bend spreads over the whole joint instead of collecting in one crease, so the outline stays connected.</li>
-      <li><strong>Picking up where the last frame left off.</strong> The solver starts each frame from the previous frame's correction. In our tests with a scripted motion, 2 iterations started this way reached a lower error than 5 iterations started from scratch (339.7 vs 344.2), with fewer folded triangles and about a third less time. That saved time is what lets several creatures run at once.</li>
-      <li><strong>Smoothing over time.</strong> Body tracking jitters from frame to frame, so the joint positions go through a One Euro filter. It smooths heavily when you hold still, which removes shaking, and lightly when you move fast, so the creature doesn't lag behind you.</li>
-    </ul>
-    <p>The mesh can still fold in extreme poses, but bent elbows and knees now look like one continuous drawing.</p>
+    <p>Separately from bending, body tracking jitters from frame to frame, so joint positions also go through a One Euro filter. It smooths heavily when you hold still, which removes shaking, and lightly when you move fast, so the creature doesn't lag behind you. The ARAP mesh can still fold in extreme poses, but bent elbows and knees now look like one continuous drawing.</p>
 
     <h3>Interacting with objects and other characters</h3>
     <p>With a creature that moves well, we wanted it to do more than copy you. The ideas all came from the same starting point: the creature should interact with things around it, and with other people's creatures.</p>
