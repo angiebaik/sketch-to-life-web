@@ -39,7 +39,7 @@
 <header>
   <h1>Sketch-to-Life</h1>
   <p class="lead">Draw a creature in the air with your finger, then watch it copy your movements live in the camera feed.</p>
-  <nav><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#journey">Our journey</a><a href="#limits">Limitations</a><a href="https://github.com/clairetsu/cs180-sketch-to-life">Code</a></nav>
+  <nav><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#journey">Our journey</a><a href="#limits">Limitations</a><a href="#run">Run it</a><a href="https://github.com/clairetsu/cs180-sketch-to-life">Code</a></nav>
 </header>
 <main>
   <section id="demo">
@@ -61,21 +61,21 @@
     </figure>
 
     <h3>2. Rig</h3>
-    <p>The creature gets 13 joints, either clicked by hand or predicted by the pretrained pose model from Animated Drawings (a ResNet-50 that outputs keypoint heatmaps). The drawing is then cut into 10 rigid pieces: torso, head, and upper and lower arms and legs.</p>
+    <p>The creature gets 13 joints, either clicked by hand or predicted by the pretrained pose model from Animated Drawings (a ResNet-50 that outputs keypoint heatmaps). Each part of the drawing is assigned to the nearest bone: torso, head, and the upper and lower arms and legs. A triangle mesh is then built over the whole silhouette so the drawing can bend smoothly (see <a href="#journey">Our journey</a>).</p>
     <div class="pair">
       <figure><img src="images/cat.png" alt="Line drawing of a cat creature"><figcaption>Input drawing</figcaption></figure>
       <figure><img src="images/pieces.png" alt="The cat colored by body part with its skeleton"><figcaption>Each color moves as one piece</figcaption></figure>
     </div>
 
     <h3>3. Animate</h3>
-    <p>MediaPipe Pose Landmarker tracks your body. Each creature limb copies the <em>direction</em> of yours but keeps its own length, so a stubby-legged cat stays stubby. The lowest foot is kept on a ground line, so a squat makes the creature crouch instead of float.</p>
+    <p>MediaPipe Pose Landmarker tracks your body. Each creature limb copies the <em>direction</em> of yours but keeps its own length, so a stubby-legged cat stays stubby. The lowest foot is kept on a ground line, so a squat makes the creature crouch instead of float. The joints then drive an as-rigid-as-possible (ARAP) mesh, which bends the drawing at elbows and knees like one continuous sheet.</p>
     <figure>
       <img src="images/offline_poses.png" alt="Five test poses: rest, wave, T-pose, squat and lean">
       <figcaption>Offline test poses, with render time per frame.</figcaption>
     </figure>
 
     <h3>Experimental 2.5D mode</h3>
-    <p>Following Sections 4.1–4.3 of <a href="https://arxiv.org/abs/2502.17866">Animating Childlike Drawings with 2.5D Character Rigs</a>, this mode uses 3D pose landmarks to keep bends toward the camera visible, orders limbs by depth, switches to a back view when you turn around, and deforms a triangle mesh with as-rigid-as-possible skinning.</p>
+    <p>Following Sections 4.1–4.3 of <a href="https://arxiv.org/abs/2502.17866">Animating Childlike Drawings with 2.5D Character Rigs</a>, this mode uses 3D pose landmarks to keep bends toward the camera visible, orders limbs by depth, switches to a back view when you turn around, and deforms a triangle mesh with as-rigid-as-possible skinning. As you turn, the head and shoulders narrow in profile and facial marks shift toward the side the creature faces. Turn sideways and walk in place, and after two alternating steps the creature walks across the screen in that direction.</p>
   </section>
 
   <section id="journey">
@@ -136,6 +136,9 @@
     </div>
     <p>Separately from bending, body tracking jitters from frame to frame, so joint positions also go through a One Euro filter. It smooths heavily when you hold still, which removes shaking, and lightly when you move fast, so the creature doesn't lag behind you. The ARAP mesh can still fold in extreme poses, but bent elbows and knees now look like one continuous drawing.</p>
 
+    <h3>Where the lag comes from</h3>
+    <p>When people first tried it live, the creature felt slightly behind them. We timed each stage on a 1280×720 frame on a laptop. Pose detection took about 10 ms, the ARAP solve about 0.5 ms, and drawing the mesh about 6 ms, which is fast enough for more than 30 frames per second. The delay came from the One Euro filter instead. With our default settings, it averages over about 0.16 s when you move slowly, and it also needs a moment to notice that you've started moving fast. Steadiness and responsiveness pull in opposite directions, so we exposed both settings: <code>--min-cutoff</code> (higher = less lag when moving slowly) and <code>--beta</code> (higher = less lag on fast moves). Values around <code>--min-cutoff 2 --beta 0.05</code> feel much snappier with only a little extra jitter.</p>
+
     <h3>Interacting with objects and other characters</h3>
     <p>With a creature that moves well, we wanted it to do more than copy you. The ideas all came from the same starting point: the creature should interact with things around it, and with other people's creatures.</p>
     <ul>
@@ -144,6 +147,17 @@
       <li><strong>Drawn objects.</strong> You can also draw objects. A creature picks one up when its hand is on it and you make a fist, and a quick flick throws it. If two creatures grab the same object, it stretches between them like a tug of war until one of them yoinks it away.</li>
       <li><strong>Objects act like what they are.</strong> A small classifier trained on Google's Quick, Draw! doodles guesses what you drew and gives the object a behavior: balloons float, balls bounce, anvils fall hard, hats can be worn, and a mug can be poured.</li>
       <li><strong>Remote control with gestures.</strong> Hold up a peace sign and your creature stops copying you. Then an open palm makes it walk, a thumbs up makes it jump, and a fist stops it.</li>
+    </ul>
+
+    <h3>One place to play: the sandbox</h3>
+    <p>Running separate scripts to draw, rig and animate worked for us but not for a first-time player, so we put the whole loop into one window. On the character screen you can pick a ready-made creature or choose <strong>Draw a creature</strong>, then sketch with the mouse or pinch in front of the camera. <strong>Set joints</strong> places the 13 dots for you to drag into place, and <strong>Use creature</strong> saves it so it shows up in the picker next time.</p>
+    <p>Once you're playing, pinch with an empty hand to start drawing a prop in mid-air and hold a thumbs up to finish it. The classifier guesses what it is, and the prop appears where you drew it with a matching behavior. With no camera at all, mouse mode lets you aim, grab, walk and jump with the mouse and keyboard.</p>
+
+    <h3>Making it work in a real room</h3>
+    <ul>
+      <li><strong>Hands from far away.</strong> With your whole body in frame, your hands are tiny and the hand detector often misses them. For every wrist it misses, we crop the area just past the wrist along the forearm, enlarge it, and run the detector again.</li>
+      <li><strong>Grabbing without gestures.</strong> When hands still can't be read, resting the creature's hand on an object for about a third of a second grabs it, and a quick flick throws it.</li>
+      <li><strong>Record and replay.</strong> A session can be saved as the camera video plus every frame's landmarks. Replaying it reruns the scene without the camera and produces the same events as live, so we could tune settings on one recording instead of acting the scene out again each time.</li>
     </ul>
     <div class="pair">
       <figure><img src="images/multiplayer_sim.png" alt="Two simulated people, each with their own drawn creature standing next to them"><figcaption>Two people, two creatures (simulated scene)</figcaption></figure>
@@ -157,16 +171,29 @@
   <section id="limits">
     <h2>Limitations</h2>
     <ul>
-      <li>Rigid pieces show seams and outline fragments at the joints. The 2.5D mesh reduces them but can fold in extreme poses.</li>
-      <li>The creature must be upright, face the camera, and have two arms and two separate legs.</li>
+      <li>The ARAP mesh removes the seams of the rigid pieces, but it can still fold in extreme poses.</li>
+      <li>The creature must be upright, face the camera, and have two arms and two separate legs. Limbs drawn touching the body can bend together.</li>
       <li>Air-drawn outlines need to be roughly closed for the fill to work.</li>
+      <li>Smoothing trades steadiness for lag. The defaults favor a steady creature, so fast movements trail slightly unless you tune the filter.</li>
+      <li>Matching creatures to people relies on shirt colors, so two people in similar shirts can swap creatures.</li>
+      <li>The object classifier knows 130 Quick, Draw! categories. Anything else becomes a plain object you can still carry and throw.</li>
     </ul>
   </section>
 
-  <section>
+  <section id="run">
     <h2>Run it yourself</h2>
-<pre><code>pip install -r requirements.txt
-python puppet.py examples/cat.png</code></pre>
+    <p>Set up Python 3.10–3.12 (shown here with conda) and install the dependencies, including the mesh libraries:</p>
+<pre><code>conda create -n sketch2life python=3.11 -y
+conda activate sketch2life
+pip install -r requirements-25d.txt</code></pre>
+    <p>The quickest way in is the sandbox, where you can draw, rig and play in one window:</p>
+<pre><code>python play.py --sandbox</code></pre>
+    <p>Or go step by step from the command line:</p>
+<pre><code>python capture.py --out drawings/mycat              # draw in the air: pinch to draw, s to save
+python rig.py drawings/mycat.png                    # click the 13 joints (or: python auto_rig.py)
+python puppet.py drawings/mycat.png --mode mesh     # bring it to life
+python play.py drawings/mycat.png drawings/dog.png  # several people, each with their own creature</code></pre>
+    <p>If the creature feels laggy, try <code>--min-cutoff 2 --beta 0.05</code> on <code>puppet.py</code>. The first run downloads the MediaPipe models, and macOS will ask for camera access.</p>
   </section>
 
   <section>
@@ -174,7 +201,11 @@ python puppet.py examples/cat.png</code></pre>
     <ul>
       <li>Smith et al., <em>A Method for Animating Children's Drawings of the Human Figure</em>, 2023 (<a href="https://github.com/facebookresearch/AnimatedDrawings">code</a>).</li>
       <li>Smith, He and Ye, <a href="https://arxiv.org/abs/2502.17866">Animating Childlike Drawings with 2.5D Character Rigs</a>.</li>
+      <li>Sorkine and Alexa, <em>As-Rigid-As-Possible Surface Modeling</em>, 2007.</li>
+      <li>Jacobson et al., <em>Bounded Biharmonic Weights for Real-Time Deformation</em>, 2011.</li>
+      <li>Shewchuk, <em>Triangle</em>, a quality mesh generator.</li>
       <li>Casiez et al., <em>1€ Filter</em>, 2012.</li>
+      <li>Google, <a href="https://github.com/googlecreativelab/quickdraw-dataset">Quick, Draw! dataset</a>.</li>
       <li><a href="https://ai.google.dev/edge/mediapipe/solutions/guide">MediaPipe</a> hand and pose landmarkers.</li>
     </ul>
   </section>
