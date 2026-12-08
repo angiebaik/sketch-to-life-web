@@ -23,6 +23,8 @@
   figcaption { font-size:.9rem; color:var(--muted); margin-top:8px; text-align:center; }
   .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:end; }
   .pair img { height:300px; object-fit:contain; width:100%; padding:10px; }
+  .legend-green { color:#1f8a2e; font-weight:600; }
+  .legend-red { color:#c62828; font-weight:600; }
   code, pre { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.9em; }
   pre { background:var(--ink); color:#f4efe4; padding:16px; border-radius:8px; overflow-x:auto; }
   footer { padding-top:48px; padding-bottom:48px; color:var(--muted); font-size:.9rem; }
@@ -33,13 +35,13 @@
 <header>
   <h1>Sketch-to-Life</h1>
   <p class="lead">Draw a creature in the air with your finger, then watch it copy your movements live in the camera feed.</p>
-  <nav><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#limits">Limitations</a><a href="https://github.com/clairetsu/cs180-sketch-to-life">Code</a></nav>
+  <nav><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#journey">Our journey</a><a href="#limits">Limitations</a><a href="https://github.com/clairetsu/cs180-sketch-to-life">Code</a></nav>
 </header>
 <main>
   <section id="demo">
     <h2>Demo</h2>
     <figure>
-      <video src="demo.mp4" poster="demo_poster.jpg" controls autoplay muted loop playsinline></video>
+      <video src="images/demo.mp4" poster="images/demo_poster.jpg" controls autoplay muted loop playsinline></video>
       <figcaption>The example cat (right) copying a scripted stick-figure pose (green). These are synthetic poses, not a webcam recording.</figcaption>
     </figure>
   </section>
@@ -49,23 +51,79 @@
 
     <h3>1. Draw</h3>
     <p>MediaPipe Hand Landmarker tracks the point between thumb and index finger. Pinching puts the pen down. A One Euro filter smooths jitter, near-closed outlines are closed, and the shape is filled into a transparent cutout.</p>
+    <figure>
+      <video src="images/character_draw_demo.mp4" poster="images/character_draw_demo_poster.jpg" controls autoplay muted loop playsinline aria-label="Drawing a bear creature in the air by pinching thumb and index finger in front of the webcam"></video>
+      <figcaption>Drawing a creature in the air, live from the webcam (sped up 2.5×).</figcaption>
+    </figure>
 
     <h3>2. Rig</h3>
     <p>The creature gets 13 joints, either clicked by hand or predicted by the pretrained pose model from Animated Drawings (a ResNet-50 that outputs keypoint heatmaps). The drawing is then cut into 10 rigid pieces: torso, head, and upper and lower arms and legs.</p>
     <div class="pair">
-      <figure><img src="cat.png" alt="Line drawing of a cat creature"><figcaption>Input drawing</figcaption></figure>
-      <figure><img src="pieces.png" alt="The cat colored by body part with its skeleton"><figcaption>Each color moves as one piece</figcaption></figure>
+      <figure><img src="images/cat.png" alt="Line drawing of a cat creature"><figcaption>Input drawing</figcaption></figure>
+      <figure><img src="images/pieces.png" alt="The cat colored by body part with its skeleton"><figcaption>Each color moves as one piece</figcaption></figure>
     </div>
 
     <h3>3. Animate</h3>
     <p>MediaPipe Pose Landmarker tracks your body. Each creature limb copies the <em>direction</em> of yours but keeps its own length, so a stubby-legged cat stays stubby. The lowest foot is kept on a ground line, so a squat makes the creature crouch instead of float.</p>
     <figure>
-      <img src="offline_poses.png" alt="Five test poses: rest, wave, T-pose, squat and lean">
+      <img src="images/offline_poses.png" alt="Five test poses: rest, wave, T-pose, squat and lean">
       <figcaption>Offline test poses, with render time per frame.</figcaption>
     </figure>
 
     <h3>Experimental 2.5D mode</h3>
     <p>Following Sections 4.1–4.3 of <a href="https://arxiv.org/abs/2502.17866">Animating Childlike Drawings with 2.5D Character Rigs</a>, this mode uses 3D pose landmarks to keep bends toward the camera visible, orders limbs by depth, switches to a back view when you turn around, and deforms a triangle mesh with as-rigid-as-possible skinning.</p>
+  </section>
+
+  <section id="journey">
+    <h2>Our journey</h2>
+    <p>Sketch-to-Life didn't start out looking like this. Here are the versions we built, what each one fixed, and a direction we tried and then dropped.</p>
+
+    <h3>From clicking joints by hand to automatic joints</h3>
+    <p>In our first version, the user had to click the joints on their character by hand after drawing it. A joint is a point the drawing bends around, like a shoulder or a knee. Clicking 13 points in order works, but it is slow, and it interrupts the fun right after you finish drawing.</p>
+    <p>Next we added automatic joint mapping. We run the pretrained pose model from Animated Drawings (Smith et al. 2023) on the drawing. It is a ResNet-50 that outputs a heatmap for each body keypoint, and we map its 17 keypoints onto our 13 joints. Users can still drag any joint to fix the mapping by hand, so the model gives a starting point and the user has the final say.</p>
+    <figure>
+      <img src="images/joints_manual_vs_auto.png" alt="The cat drawing with two skeletons on it: green joints placed by hand and red joints predicted by the model">
+      <figcaption><span class="legend-green">Green</span>: joints we picked by hand. <span class="legend-red">Red</span>: the Animated Drawings model's prediction, with its confidence next to each joint.</figcaption>
+    </figure>
+    <p>On our cat, the two agree closely on the head, shoulders, hands and feet. They differ most at the hips. We put the hips high inside the belly, and the model puts them lower and wider, at the tops of the legs. Differences like this are why we kept manual editing after adding the automatic mapping.</p>
+
+    <h3>From rigid paper-puppet pieces to smooth bending</h3>
+    <p>The first version moved the drawing like a paper puppet. Every pixel was assigned to its nearest bone, which cut the drawing into 10 rigid pieces: torso, head, and the upper and lower arms and legs. Each frame, every piece rotated as one solid unit to match the user's pose. To hide gaps, the piece underneath at each joint also got a small disc of its neighbor. It still looked rough around the joints, though. When an elbow or knee bent, the two pieces overlapped or pulled apart at a sharp crease, and bits of outline from one piece stuck out over the other.</p>
+    <figure>
+      <video src="images/rigid_vs_smooth.mp4" poster="images/rigid_vs_smooth_poster.jpg" controls autoplay muted loop playsinline aria-label="The example cat moving through the same poses in version 1 (rigid pieces) and version 2 (smooth mesh)"></video>
+      <figcaption>The example cat moving through the same scripted poses in version 1 (rigid pieces, left) and version 2 (smooth mesh, right). Watch the shoulders and hips: version 1 opens gaps and leaves stray bits of outline, and version 2 stays in one piece.</figcaption>
+    </figure>
+    <p>Here are both versions live on camera:</p>
+    <div class="pair">
+      <figure><video src="images/rigid_live_demo.mp4" poster="images/rigid_live_demo_poster.jpg" controls muted loop playsinline aria-label="Version 1 live: the cat creature copying a person's arm and leg movements with rigid pieces"></video><figcaption>Version 1 live: rigid pieces</figcaption></figure>
+      <figure><video src="images/smooth_live_demo.mp4" poster="images/smooth_live_demo_poster.jpg" controls muted loop playsinline aria-label="Version 2 live: the cat creature copying a person's movements with the smooth mesh"></video><figcaption>Version 2 live: smooth mesh</figcaption></figure>
+    </div>
+    <p>The second version bends the drawing like a sheet of rubber instead of hinged cardboard:</p>
+    <ul>
+      <li><strong>A mesh over the drawing.</strong> We cover the drawing's outline with a mesh of small triangles and pin a vertex at each joint. Moving the joints now pulls on a connected surface instead of on separate pieces.</li>
+      <li><strong>A smooth first guess.</strong> Each mesh point blends the motion of the bones near it (linear blend skinning). The blend weights spread through the mesh itself (harmonic weights), so points near the elbow follow both the upper and lower arm, and a hand resting on a hip doesn't drag the leg with it.</li>
+      <li><strong>Keeping the shape (ARAP).</strong> Starting from that guess, an "as-rigid-as-possible" solver adjusts the mesh so every triangle stays as close to its original shape as it can while the joints stay pinned. The bend spreads over the whole joint instead of collecting in one crease, so the outline stays connected.</li>
+      <li><strong>Picking up where the last frame left off.</strong> The solver starts each frame from the previous frame's correction. In our tests with a scripted motion, 2 iterations started this way reached a lower error than 5 iterations started from scratch (339.7 vs 344.2), with fewer folded triangles and about a third less time. That saved time is what lets several creatures run at once.</li>
+      <li><strong>Smoothing over time.</strong> Body tracking jitters from frame to frame, so the joint positions go through a One Euro filter. It smooths heavily when you hold still, which removes shaking, and lightly when you move fast, so the creature doesn't lag behind you.</li>
+    </ul>
+    <p>The mesh can still fold in extreme poses, but bent elbows and knees now look like one continuous drawing.</p>
+
+    <h3>Interacting with objects and other characters</h3>
+    <p>With a creature that moves well, we wanted it to do more than copy you. The ideas all came from the same starting point: the creature should interact with things around it, and with other people's creatures.</p>
+    <ul>
+      <li><strong>Everyone gets their own creature.</strong> When you save a drawing, we also save your shirt colors. In a scene with several people, each creature finds the person wearing those colors and stands next to them, even if people walk past each other.</li>
+      <li><strong>Creatures can touch.</strong> Creatures are solid and push each other apart. Crossing forearms gives a high five with sparkles, and touching heads gives a "boop" with hearts.</li>
+      <li><strong>Drawn objects.</strong> You can also draw objects. A creature picks one up when its hand is on it and you make a fist, and a quick flick throws it. If two creatures grab the same object, it stretches between them like a tug of war until one of them yoinks it away.</li>
+      <li><strong>Objects act like what they are.</strong> A small classifier trained on Google's Quick, Draw! doodles guesses what you drew and gives the object a behavior: balloons float, balls bounce, anvils fall hard, hats can be worn, and a mug can be poured.</li>
+      <li><strong>Remote control with gestures.</strong> Hold up a peace sign and your creature stops copying you. Then an open palm makes it walk, a thumbs up makes it jump, and a fist stops it.</li>
+    </ul>
+    <div class="pair">
+      <figure><img src="images/multiplayer_sim.png" alt="Two simulated people, each with their own drawn creature standing next to them"><figcaption>Two people, two creatures (simulated scene)</figcaption></figure>
+      <figure><img src="images/object_behaviors.png" alt="Drawn objects with different behaviors such as floating, bouncing and pouring"><figcaption>Objects that behave like what they are</figcaption></figure>
+    </div>
+
+    <h3>A path we left behind: the bridge game</h3>
+    <p>At one point we planned a game instead. Players would draw bridges to make paths, and their creature would walk across them, copying the player's walking by following their joints. We dropped it because it didn't show off what makes the project unique. The game only used walking and drawing bridges, so the finger drawing and the joint mirroring we had built were barely part of it. Turning toward free play with objects and other creatures let every part of the pipeline show.</p>
   </section>
 
   <section id="limits">

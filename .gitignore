@@ -1,1 +1,3 @@
 .DS_Store
+# original recordings; the page uses the converted .mp4 copies
+*.mov
