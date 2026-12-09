@@ -24,6 +24,17 @@
   figcaption { font-size:.9rem; color:var(--muted); margin-top:8px; text-align:center; }
   .pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:end; }
   .pair img { height:300px; object-fit:contain; width:100%; padding:10px; }
+  .mesh-comparison { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; max-width:368px; margin:20px auto; }
+  .mesh-comparison figure { margin:0; }
+  .mesh-frame { position:relative; overflow:hidden; aspect-ratio:240/288; border:1px solid var(--line); border-radius:8px; }
+  /* Show the same frame from the first and second rows of legs_apart.png. */
+  .mesh-frame img { position:absolute; width:400%; max-width:none; left:-200%; top:calc(-24 / 288 * 100%); border:0; border-radius:0; }
+  .mesh-frame.after img { top:calc(-344 / 288 * 100%); }
+  .lag-stages { list-style:none; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; padding:0; margin:16px 0 8px; }
+  .lag-stages li { padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); font-size:.9rem; }
+  .lag-stages strong { display:block; font-size:1.1rem; }
+  .lag-stages .smoothing { border-color:var(--accent); }
+  .lag-stages small { display:block; color:var(--muted); }
   h4 { margin:26px 0 4px; font-size:1rem; }
   table.compare { width:100%; border-collapse:collapse; margin:24px 0; font-size:.92rem; background:var(--card); }
   table.compare th, table.compare td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
@@ -33,7 +44,10 @@
   code, pre { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.9em; }
   pre { background:var(--ink); color:#f4efe4; padding:16px; border-radius:8px; overflow-x:auto; }
   footer { padding-top:48px; padding-bottom:48px; color:var(--muted); font-size:.9rem; }
-  @media (max-width:560px) { .pair { grid-template-columns:1fr; } }
+  @media (max-width:560px) {
+    .pair { grid-template-columns:1fr; }
+    .lag-stages { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  }
 </style>
 </head>
 <body>
@@ -166,70 +180,62 @@
     <p>Separately from bending, body tracking jitters from frame to frame, so joint positions also go through a One Euro filter. It smooths heavily when you hold still, which removes shaking, and lightly when you move fast, so the creature doesn't lag behind you. The ARAP mesh can still fold in extreme poses, but bent elbows and knees now look like one continuous drawing.</p>
 
     <h3>Fixing the mesh when you walk</h3>
-    <p>Walking showed problems that standing still didn't. On camera, a walking person's legs scissor across each other and their arms swing in front of their body. Copying that exactly tore the creature's mesh at the crotch (a white wedge where the legs folded over) and crumpled the arm outlines over its belly.</p>
-    <ul>
-      <li><strong>Legs kept apart.</strong> Each leg may swing only a little past straight down toward the other one, so the legs never cross.</li>
-      <li><strong>Arms kept off the belly.</strong> An arm pointing down may swing only a little toward the body. If it was drawn pressed against the body's side, it can't go much past the angle it was drawn at. Raised arms have no limit, so a creature can still reach overhead or bring food to its mouth.</li>
-      <li><strong>A waddle for remote control.</strong> The old walk cycle for remote control swung arms and legs across the body, which looks wrong on a drawing that faces the camera. It is now a front-facing waddle: knees lift out to the side, the body sways over the standing leg, and the arms swing outward.</li>
-    </ul>
-    <div class="pair">
-      <figure><img src="images/legs_apart.png" alt="Cat and blob creatures copying a walking person, with legs copied exactly (torn at the crotch) and with legs kept apart"><figcaption>Legs copied exactly vs. kept apart</figcaption></figure>
-      <figure><img src="images/arms_off_belly.png" alt="Cat and blob creatures copying a walking person, with arms copied exactly (crumpled over the belly) and with arms kept off the belly"><figcaption>Arms copied exactly vs. kept off the belly</figcaption></figure>
+    <p>When the tracked legs crossed, the cat's mesh folded at the hips. Arms swinging across the belly also wrinkled the outline. We limit the inward swing of the legs and lowered arms. Raised arms can still reach across the body.</p>
+    <div class="mesh-comparison">
+      <figure>
+        <div class="mesh-frame"><img src="images/legs_apart.png" alt="The cat's legs cross and leave a white tear at the hips."></div>
+        <figcaption><strong>Before.</strong> The mesh folds.</figcaption>
+      </figure>
+      <figure>
+        <div class="mesh-frame after"><img src="images/legs_apart.png" alt="In the same walking frame, the cat's legs stay apart and its hip outline is intact."></div>
+        <figcaption><strong>After.</strong> The legs stay apart.</figcaption>
+      </figure>
     </div>
+    <p>When an arm was drawn touching the torso, lifting it could pull the torso along. We split the mesh along the limb's long edge, preserve its attachment at the shoulder or hip, and draw each new seam edge with its own body part.</p>
 
-    <h3>Arms and legs drawn touching the body</h3>
-    <p>People often draw arms pressed against the body or legs pressed together. One triangle mesh then stitches them to the torso, so raising an arm stretched the whole side of the body up with it, and a T-pose pulled the sides out like a cape. We now cut the mesh along the line where the limb touches the body, from the outline up to near the shoulder or hip, so the limb stays attached only around its joint, like a paper puppet.</p>
-    <p>The first version of the cut left floating half-lines and dark wedges in the armpits. The second version only cuts where the contact runs <em>along</em> the limb, never where the limb actually joins the body, and the cut must reach the outline so it can't open a hole. When the cut opens, each side gets a new outline in the drawing's own stroke width, fading in so nothing shows while the limb rests against the body. Drawings with separate limbs get no cuts and behave as before.</p>
-    <figure>
-      <img src="images/pose_gallery_seams.png" alt="Cat and blob creatures in nine poses before and after the seam fix: arms up, T-pose, wave, hands on hips, reach across, hug self, flex, squat and kick">
-      <figcaption>Nine everyday poses before and after the seam cut, for the cat and for a wobbly hand-drawn blob. Before, raised arms drag the body's sides with them and leave stray lines; after, the arms lift cleanly.</figcaption>
-    </figure>
-    <p>We also tried a layered cut-out rig: separate meshes for the body, arms and legs, with the outlines stripped and redrawn every frame. It removed the crotch tear, but on wobbly hand-drawn outlines the redrawn lines looked too heavy and left dark bits at the shoulders. Keeping one mesh and adding the limits and seam cuts above worked better, so the layered rig stays in the code only as a documented experiment.</p>
-
-    <h3>Where the lag comes from</h3>
-    <p>When people first tried it live, the creature felt slightly behind them. We timed each stage of the single-player puppet on a 1280×720 frame on a laptop. Pose detection took about 10 ms, the ARAP solve about 0.5 ms, and drawing the mesh about 6 ms, which is fast enough for more than 30 frames per second. The delay came from the One Euro filter instead. With our default settings, it averages over about 0.16 s when you move slowly, and it also needs a moment to notice that you've started moving fast. Steadiness and responsiveness pull in opposite directions, so we exposed both settings: <code>--min-cutoff</code> (higher = less lag when moving slowly) and <code>--beta</code> (higher = less lag on fast moves). Values around <code>--min-cutoff 2 --beta 0.05</code> feel much snappier with only a little extra jitter.</p>
+    <h3>The tradeoff between jitter and lag</h3>
+    <p>On a laptop at 1280 × 720, pose detection, the ARAP solve, and rendering took about 17 ms per frame combined. Smoothing changes how quickly the character responds to a change in pose.</p>
+    <ol class="lag-stages" role="list" aria-label="Stages from pose detection to drawing the mesh">
+      <li>Detect pose<strong>~10 ms</strong><small>Compute time</small></li>
+      <li class="smoothing">Smooth joints<strong>~160 ms</strong><small>Filter time constant at low speed</small></li>
+      <li>Solve ARAP<strong>~0.5 ms</strong><small>Compute time</small></li>
+      <li>Draw mesh<strong>~6 ms</strong><small>Compute time</small></li>
+    </ol>
+    <p>The One Euro filter steadies held poses and raises the cutoff as motion speeds up. In <code>puppet.py</code>, a higher <code>--min-cutoff</code> reduces lag during slow movements but allows more jitter. A higher <code>--beta</code> makes the filter respond faster to quick moves.</p>
 
     <h3>Interacting with objects and other characters</h3>
-    <p>With a creature that moves well, we wanted it to do more than copy you. The ideas all came from the same starting point: the creature should interact with things around it, and with other people's creatures.</p>
-    <ul>
-      <li><strong>Everyone gets their own creature.</strong> When you save a drawing, we also save your shirt colors. In a scene with several people, each creature finds the person wearing those colors and stands next to them, even if people walk past each other.</li>
-      <li><strong>Creatures can touch.</strong> Creatures are solid and push each other apart. Crossing forearms gives a high five with sparkles, and touching heads gives a "boop" with hearts.</li>
-      <li><strong>Drawn objects.</strong> You can also draw objects. A creature picks one up when its hand is on it and you make a fist, and a quick flick throws it. If two creatures grab the same object, it stretches between them like a tug of war until one of them yoinks it away.</li>
-      <li><strong>Objects act like what they are.</strong> A small classifier trained on Google's Quick, Draw! doodles guesses what you drew and gives the object a behavior: balloons float, balls bounce, anvils fall hard, hats can be worn, and a mug can be poured.</li>
-      <li><strong>Remote control with gestures.</strong> Hold a peace sign with one hand for 2 seconds and your creature stops copying you. Then an open palm makes it walk, a thumbs up makes it jump, and a fist stops it. We first used 1 second, but a peace sign made in passing kept switching modes by accident, so it now takes a longer, deliberate hold, and the hand has to open before it can switch again.</li>
-    </ul>
-
-    <h3>One place to play: the sandbox</h3>
-    <p>Running separate scripts to draw, rig and animate worked for us but not for a first-time player, so we put the whole loop into one window with three screens that share one ink-on-paper look.</p>
-    <ul>
-      <li><strong>Picker.</strong> Large tiles for the preset creatures, characters from the 2.5D paper, and your own saved sketches, sorted into tabs. Pick one creature for Player 1 and another for Player 2. A <strong>2.5D</strong> switch turns on the depth-aware rig. If the camera won't open, the picker says why and offers to try again or use the mouse.</li>
-      <li><strong>Creature editor.</strong> <strong>+ Create your own</strong> opens a canvas with Brush, Eraser, Undo and Clear. Draw with the mouse, or with your index fingertip as the pointer and a pinch as the pen. A pinch belongs to whatever it started on, so a drawing pinch can't press a tool by accident and a tool pinch can't leave a mark. Then drag the 13 labeled joint dots into place and save.</li>
-      <li><strong>Play.</strong> Chips at the top show whether the creature is copying you or under remote control, and whether your body and hands are being tracked. Pinch with an empty hand to draw a prop in mid-air, and hold a thumbs up to finish it. With two players, the first pinch claims the sketch until that player finishes or cancels it. A banner names what the classifier thinks the prop is and how it will behave. A help card lists every gesture and key, the tray of ready-made props can be hidden for a bigger view, and the window can be resized or made full screen.</li>
-    </ul>
-    <p>With no camera at all, mouse mode lets you aim, grab, walk and jump with the mouse and keyboard.</p>
-
-    <h3>Walking in place</h3>
-    <p>A webcam only sees a small patch of floor, so you can't walk across the room to move your creature. In 2.5D mode you walk in place instead. Turn your torso toward the side of the screen you want to go to and step on the spot. After two alternating steps, the creature walks that way while still copying your arms and legs. Stop stepping or face the camera to stop, and turn the other way to reverse.</p>
-    <ul>
-      <li><strong>Counting steps.</strong> We track how high each ankle and knee is relative to the hips, compared with how you normally stand. A step is one leg rising past a threshold, and walking needs two steps on alternating legs within 2 seconds. Bobbing up and down or lifting one leg doesn't count, and actually walking across the frame is ignored because that already moves the creature.</li>
-      <li><strong>Steering.</strong> Which way you face comes from your shoulders, with your hips as a backup when the shoulders are hidden, using both the 2D camera landmarks and MediaPipe's 3D estimate. The turn has to pass 20° to start walking but only drop below 13° to stop, so standing near the edge doesn't flicker between the two.</li>
-      <li><strong>Tested on video.</strong> We checked walking against labeled exercise videos: side-on jogging in both directions, slow marching, legs partly out of frame, marching while facing the camera, and twisting the torso with feet planted. The tests check the direction, how quickly walking starts and stops, and that the creature doesn't drift while you stand still.</li>
-    </ul>
-
-    <h3>Making it work in a real room</h3>
-    <ul>
-      <li><strong>Hands from far away.</strong> With your whole body in frame, your hands are tiny and the hand detector often misses them. For every wrist it misses, we crop the area just past the wrist along the forearm, enlarge it, and run the detector again.</li>
-      <li><strong>Grabbing without gestures.</strong> When hands still can't be read, resting the creature's hand on an object for about a third of a second grabs it, and a quick flick throws it.</li>
-      <li><strong>Steadier full-body tracking.</strong> MediaPipe keeps guessing where joints are even after they leave the frame, and those guesses jump around. Joints outside the image or with low confidence are now ignored, and an arm or leg that leaves the frame holds its last pose and catches up when it comes back. We checked this on recorded videos of reaches, squats, head tilts, leans and turns with the legs out of frame, measuring how accurately and how smoothly the rig follows.</li>
-      <li><strong>Record and replay.</strong> A session can be saved as the camera video plus every frame's landmarks. Replaying it reruns the scene without the camera and produces the same events as live, so we could tune settings on one recording instead of acting the scene out again each time.</li>
-    </ul>
+    <p>We match people across frames by torso position and a shirt-color histogram sampled between their shoulders and hips. Each character follows its own player. When the characters' forearms meet, they can high-five. When their heads touch, they can boop.</p>
+    <p>In mirror mode, a fist near a prop grabs it and an open hand lets go. At release, hand velocity can become a throw. A ball bounces and rolls, and a mug follows the forearm angle until it tips far enough to pour. With two holders the object stretches between their hands. If the stretch holds, the faster pull can win the object.</p>
     <div class="pair">
       <figure><img src="images/multiplayer_sim.png" alt="Two simulated people, each with their own drawn creature standing next to them"><figcaption>Two people, two creatures (simulated scene)</figcaption></figure>
-      <figure><img src="images/object_behaviors.png" alt="Drawn objects with different behaviors such as floating, bouncing and pouring"><figcaption>Objects that behave like what they are</figcaption></figure>
+      <figure><img src="images/object_behaviors.png" alt="Drawn objects with different behaviors such as floating, bouncing and pouring"><figcaption>Examples of prop behaviors</figcaption></figure>
     </div>
 
-    <h3>A path we left behind: the bridge game</h3>
-    <p>At one point we planned a game instead. Players would draw bridges to make paths, and their creature would walk across them, copying the player's walking by following their joints. We dropped it because it didn't show off what makes the project unique. The game only used walking and drawing bridges, so the finger drawing and the joint mirroring we had built were barely part of it. Turning toward free play with objects and other creatures let every part of the pipeline show.</p>
+    <h4>Predicting a prop's behavior</h4>
+    <p>We center the strokes, preserve their aspect ratio, and rasterize them to a 28 × 28 bitmap. We trained a small convolutional network from scratch on 345 Quick, Draw! categories. The training script samples 1,200 drawings per category and augments them with wobble, rotation, scale, stroke thickness changes, and blur to approximate noisy air drawings.</p>
+    <p>The sandbox limits guesses to 84 object labels and pools probabilities for labels with the same behavior. A cup, coffee cup, and mug can all pour. If both the name and the behavior are uncertain, the sketch stays a plain object you can carry or throw.</p>
+    <p>On 51,750 held-out Quick, Draw! sketches, the classifier reached <strong>62% exact-name accuracy</strong> and <strong>80% top-three accuracy</strong>. On the object subset, restricting the label set raised the sandbox's behavior accuracy from 67% to 84%. These scores come from online Quick, Draw! sketches.</p>
+
+    <h3>One place to play: the sandbox</h3>
+    <p>The sandbox puts the character picker, joint editor, and live scene in one window. Pick one or two creatures or draw your own. The editor fits a 13-point joint template to the cutout, then lets you drag each point into place. Mouse mode uses the same scene without a camera.</p>
+
+    <h4>Tracking hands from across the room</h4>
+    <p>We match each detected hand to the nearest wrist from the body tracker and classify the gesture from 21 landmarks. When a hand is too small for the full-frame pass, we crop just beyond the wrist along the forearm, upscale the crop to 256 × 256, then map recovered landmarks back to the camera frame. Four matching frames are needed to change the stable gesture label.</p>
+
+    <h4>Keeping drawing and movement gestures distinct</h4>
+    <p>The sandbox waits for three pinch frames before opening a prop sketch and blocks the shortcut during walk-in-place. The first player to start owns the sketch. A 0.30-second thumbs-up places the prop near the center of the strokes. Until the player releases the gesture, it belongs to the sketch so it cannot also command a jump.</p>
+    <p>Switching to remote control requires two continuous seconds of live peace detections from the same hand and a confirmed release before another switch. One open palm steers, two cheer, a thumbs-up jumps, and a fist stops walking. The remote controller generates a stick-figure pose and sends it through the same rig, so the creature keeps its proportions in both modes.</p>
+
+    <h4>Walking in place</h4>
+    <p>In 2.5D mirror mode, we measure knee and ankle lift relative to the hips. Two alternating steps within two seconds start walking when the torso is turned at least 20°. Returning below 13° stops walking, so small changes near the starting angle do not toggle it back and forth.</p>
+
+    <h3>Other ideas we tried</h3>
+    <p><strong>Reading the room.</strong> We tested semantic segmentation on a fixed camera feed and turned furniture masks into screen-space collision surfaces. A dropped object could land on a table, but a mask alone could also make furniture in the background block a creature in front of it.</p>
+    <p><strong>A platformer.</strong> In <cite>Draw a Way Home</cite>, the player could pause with a T-pose and draw a bridge or ramp with a pinch. Designing levels and tuning collisions shifted our effort away from pose tracking, retargeting, and making a single drawing turn convincingly.</p>
+    <figure>
+      <video src="images/draw-a-way-home.mp4" width="1440" height="936" controls playsinline preload="metadata" aria-label="Gameplay from the Draw a Way Home platformer prototype"></video>
+      <figcaption><cite>Draw a Way Home</cite> prototype at 1.5× speed.</figcaption>
+    </figure>
   </section>
 
   <section id="limits">
@@ -241,7 +247,7 @@
       <li>Air-drawn outlines need to be roughly closed for the fill to work.</li>
       <li>Smoothing trades steadiness for lag. The defaults favor a steady creature, so fast movements trail slightly unless you tune the filter.</li>
       <li>Matching creatures to people relies on shirt colors, so two people in similar shirts can swap creatures.</li>
-      <li>The object classifier knows 130 Quick, Draw! categories. Anything else becomes a plain object you can still carry and throw.</li>
+      <li>The sandbox considers 84 object labels for prop behavior. Low-confidence sketches remain plain objects you can carry and throw.</li>
     </ul>
   </section>
 
