@@ -92,20 +92,6 @@
     <p>Following Sections 4.1–4.3 of <a href="https://arxiv.org/abs/2502.17866">Animating Childlike Drawings with 2.5D Character Rigs</a>, this mode uses 3D pose landmarks to keep bends toward the camera visible, orders limbs by depth, switches to a back view when you turn around, and deforms a triangle mesh with as-rigid-as-possible skinning. As you turn, the head and shoulders narrow in profile and facial marks shift toward the side the creature faces. Turn sideways and walk in place, and after two alternating steps the creature walks across the screen in that direction.</p>
   </section>
 
-  <section id="features">
-    <h2>Features</h2>
-    <p>Clips from our live play sessions, one feature each.</p>
-    <div class="pair">
-      <figure><video src="images/feature_stretch.mp4" poster="images/feature_stretch_poster.jpg" controls autoplay muted loop playsinline aria-label="A person raising both arms, holding them out, and lifting a knee while the cat copies each pose"></video><figcaption>Stretching: arms up, arms out and a knee lift, copied while the cat holds two mugs (1.5× speed)</figcaption></figure>
-      <figure><video src="images/feature_turn_around.mp4" poster="images/feature_turn_around_poster.jpg" controls autoplay muted loop playsinline aria-label="A person turning their back to the camera and the cat switching to its back view"></video><figcaption>Turning around: the cat switches to its back view and hides its face</figcaption></figure>
-      <figure><video src="images/feature_walk.mp4" poster="images/feature_walk_poster.jpg" controls autoplay muted loop playsinline aria-label="A person turning sideways and stepping in place while the cat walks across the screen"></video><figcaption>Walking in place: turn sideways and step, and the cat walks across the screen</figcaption></figure>
-      <figure><video src="images/feature_draw_object.mp4" poster="images/feature_draw_object_poster.jpg" controls autoplay muted loop playsinline aria-label="A person drawing a mug shape in the air, which appears on screen recognized as a mug"></video><figcaption>Drawing an object in the air, recognized as a mug (2× speed)</figcaption></figure>
-      <figure><video src="images/feature_grab_pour.mp4" poster="images/feature_grab_pour_poster.jpg" controls autoplay muted loop playsinline aria-label="The cat walking to the mug, grabbing it, and pouring as the person tilts their forearm"></video><figcaption>Grab and pour: make a fist to pick up the mug, tilt your forearm to pour</figcaption></figure>
-      <figure><video src="images/feature_remote_control.mp4" poster="images/feature_remote_control_poster.jpg" controls autoplay muted loop playsinline aria-label="A person holding a peace sign to switch the cat into remote control, then steering it with open palms"></video><figcaption>Remote control: hold a peace sign to take over, steer with open palms, then back to "copy me!" (1.5× speed)</figcaption></figure>
-      <figure><video src="images/feature_eat_apple.mp4" poster="images/feature_eat_apple_poster.jpg" controls autoplay muted loop playsinline aria-label="The cat holding an apple up to its head and eating it with nom nom labels, then bending down to pick an apple off the floor"></video><figcaption>Eating: bring the apple to the cat's head and it eats it ("nom nom"), or bend down to pick one up off the floor</figcaption></figure>
-      <figure><video src="images/feature_wear_hat.mp4" poster="images/feature_wear_hat_poster.jpg" controls autoplay muted loop playsinline aria-label="The cat picking up a hat and putting it on its head, with a looking good label"></video><figcaption>Wearing: let go of the hat on the cat's head and it puts it on ("looking good!")</figcaption></figure>
-    </div>
-  </section>
 
   <section id="multiplayer">
     <h2>Multiperson interaction</h2>
@@ -228,6 +214,22 @@
     <p>The sandbox limits guesses to 84 object labels and pools probabilities for labels with the same behavior. A cup, coffee cup, and mug can all pour. If both the name and the behavior are uncertain, the sketch stays a plain object you can carry or throw.</p>
     <p>On 51,750 held-out Quick, Draw! sketches, the classifier reached <strong>62% exact-name accuracy</strong> and <strong>80% top-three accuracy</strong>. On the object subset, restricting the label set raised the sandbox's behavior accuracy from 67% to 84%. These scores come from online Quick, Draw! sketches.</p>
 
+
+    <section id="features">
+      <h2>Features</h2>
+      <p>Clips from our live play sessions, one feature each.</p>
+      <div class="pair">
+        <figure><video src="images/feature_stretch.mp4" poster="images/feature_stretch_poster.jpg" controls autoplay muted loop playsinline aria-label="A person raising both arms, holding them out, and lifting a knee while the cat copies each pose"></video><figcaption>Stretching: arms up, arms out and a knee lift, copied while the cat holds two mugs (1.5× speed)</figcaption></figure>
+        <figure><video src="images/feature_turn_around.mp4" poster="images/feature_turn_around_poster.jpg" controls autoplay muted loop playsinline aria-label="A person turning their back to the camera and the cat switching to its back view"></video><figcaption>Turning around: the cat switches to its back view and hides its face</figcaption></figure>
+        <figure><video src="images/feature_walk.mp4" poster="images/feature_walk_poster.jpg" controls autoplay muted loop playsinline aria-label="A person turning sideways and stepping in place while the cat walks across the screen"></video><figcaption>Walking in place: turn sideways and step, and the cat walks across the screen</figcaption></figure>
+        <figure><video src="images/feature_draw_object.mp4" poster="images/feature_draw_object_poster.jpg" controls autoplay muted loop playsinline aria-label="A person drawing a mug shape in the air, which appears on screen recognized as a mug"></video><figcaption>Drawing an object in the air, recognized as a mug (2× speed)</figcaption></figure>
+        <figure><video src="images/feature_grab_pour.mp4" poster="images/feature_grab_pour_poster.jpg" controls autoplay muted loop playsinline aria-label="The cat walking to the mug, grabbing it, and pouring as the person tilts their forearm"></video><figcaption>Grab and pour: make a fist to pick up the mug, tilt your forearm to pour</figcaption></figure>
+        <figure><video src="images/feature_remote_control.mp4" poster="images/feature_remote_control_poster.jpg" controls autoplay muted loop playsinline aria-label="A person holding a peace sign to switch the cat into remote control, then steering it with open palms"></video><figcaption>Remote control: hold a peace sign to take over, steer with open palms, then back to "copy me!" (1.5× speed)</figcaption></figure>
+        <figure><video src="images/feature_eat_apple.mp4" poster="images/feature_eat_apple_poster.jpg" controls autoplay muted loop playsinline aria-label="The cat holding an apple up to its head and eating it with nom nom labels, then bending down to pick an apple off the floor"></video><figcaption>Eating: bring the apple to the cat's head and it eats it ("nom nom"), or bend down to pick one up off the floor</figcaption></figure>
+        <figure><video src="images/feature_wear_hat.mp4" poster="images/feature_wear_hat_poster.jpg" controls autoplay muted loop playsinline aria-label="The cat picking up a hat and putting it on its head, with a looking good label"></video><figcaption>Wearing: let go of the hat on the cat's head and it puts it on ("looking good!")</figcaption></figure>
+      </div>
+    </section>
+    
     <h3>One place to play: the sandbox</h3>
     <p>The sandbox puts the character picker, joint editor, and live scene in one window. Pick one or two creatures or draw your own. The editor fits a 13-point joint template to the cutout, then lets you drag each point into place. Mouse mode uses the same scene without a camera.</p>
 
