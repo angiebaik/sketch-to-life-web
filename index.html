@@ -41,8 +41,7 @@
   table.compare thead th { background:var(--paper); }
   .legend-green { color:#1f8a2e; font-weight:600; }
   .legend-red { color:#c62828; font-weight:600; }
-  code, pre { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.9em; }
-  pre { background:var(--ink); color:#f4efe4; padding:16px; border-radius:8px; overflow-x:auto; }
+  code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.9em; }
   footer { padding-top:48px; padding-bottom:48px; color:var(--muted); font-size:.9rem; }
   @media (max-width:560px) {
     .pair { grid-template-columns:1fr; }
@@ -54,7 +53,7 @@
 <header>
   <h1><img class="logo" src="images/sketch2life_header_web.png" alt="Sketch-to-Life" width="526" height="375"></h1>
   <p class="lead">Draw a creature in the air with your finger, then watch it copy your movements live in the camera feed.</p>
-  <nav><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#features">Features</a><a href="#multiplayer">Multiperson</a><a href="#journey">Our journey</a><a href="#limits">Limitations</a><a href="#run">Run it</a><a href="https://github.com/clairetsu/cs180-sketch-to-life">Code</a></nav>
+  <nav><a href="https://sketch2life.rayshineeeee.com/">Play right now</a><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#features">Features</a><a href="#multiplayer">Multiperson</a><a href="#journey">Our journey</a><a href="#limits">Limitations</a><a href="https://github.com/clairetsu/cs180-sketch-to-life">Code</a></nav>
 </header>
 <main>
   <section id="demo">
@@ -251,23 +250,6 @@
     </ul>
   </section>
 
-  <section id="run">
-    <h2>Run it yourself</h2>
-    <p>Set up Python 3.10–3.12 (shown here with conda) and install the dependencies, including the mesh libraries:</p>
-<pre><code>conda create -n sketch2life python=3.11 -y
-conda activate sketch2life
-pip install -r requirements-25d.txt</code></pre>
-    <p>The quickest way in is the sandbox, where you can draw, rig and play in one window:</p>
-<pre><code>python play.py --sandbox</code></pre>
-    <p>Turn on <strong>2.5D</strong> (or press <strong>T</strong>) on the character screen before <strong>Start camera</strong> to get turning, back views and walking in place. You can also start with it on using <code>python play.py --sandbox --mode 2.5d</code>. Press <strong>H</strong> in the sandbox for every gesture and key.</p>
-    <p>Or go step by step from the command line:</p>
-<pre><code>python capture.py --out drawings/mycat              # draw in the air: pinch to draw, s to save
-python rig.py drawings/mycat.png                    # click the 13 joints (or: python auto_rig.py)
-python puppet.py drawings/mycat.png --mode mesh     # bring it to life
-python play.py drawings/mycat.png drawings/dog.png  # several people, each with their own creature</code></pre>
-    <p>If the creature feels laggy, try <code>--min-cutoff 2 --beta 0.05</code> on <code>puppet.py</code>. The first run downloads the MediaPipe models, and macOS will ask for camera access.</p>
-  </section>
-
   <section>
     <h2>References</h2>
     <ul>
@@ -280,6 +262,10 @@ python play.py drawings/mycat.png drawings/dog.png  # several people, each with 
       <li>Google, <a href="https://github.com/googlecreativelab/quickdraw-dataset">Quick, Draw! dataset</a>.</li>
       <li><a href="https://ai.google.dev/edge/mediapipe/solutions/guide">MediaPipe</a> hand and pose landmarkers.</li>
     </ul>
+  </section>
+
+  <section id="run">
+    <h2><a href="https://sketch2life.rayshineeeee.com/">Play right now</a></h2>
   </section>
 </main>
 <footer>CS180 final project, UC Berkeley.</footer>
