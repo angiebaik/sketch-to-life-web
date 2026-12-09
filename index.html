@@ -53,7 +53,7 @@
 <header>
   <h1><img class="logo" src="images/sketch2life_header_web.png" alt="Sketch-to-Life" width="526" height="375"></h1>
   <p class="lead">Draw a creature in the air with your finger, then watch it copy your movements live in the camera feed.</p>
-  <nav><a href="https://sketch2life.rayshineeeee.com/">Play right now</a><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#features">Features</a><a href="#multiplayer">Multiperson</a><a href="#journey">Our journey</a><a href="#limits">Limitations</a><a href="https://github.com/clairetsu/cs180-sketch-to-life">Code</a></nav>
+  <nav><a href="https://sketch2life.rayshineeeee.com/">Play right now</a><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#journey">Our journey</a><a href="#multiplayer">Multiperson</a><a href="#features">Features</a><a href="#limits">Limitations</a><a href="https://github.com/clairetsu/cs180-sketch-to-life">Code</a></nav>
 </header>
 <main>
   <section id="demo">
@@ -93,25 +93,13 @@
   </section>
 
 
-  <section id="multiplayer">
-    <h2>Multiperson interaction</h2>
-    <p>Two people can play at once. Each picks a creature, and each creature finds its own person and copies only them. When the creatures touch, they react to each other.</p>
-    <div class="pair">
-      <figure><video src="images/multi_dance.mp4" poster="images/multi_dance_poster.jpg" controls autoplay muted loop playsinline aria-label="Two people dancing side by side while each drawn cat copies its own person"></video><figcaption>Dancing together: each creature copies its own person, side by side (1.5× speed)</figcaption></figure>
-      <figure><video src="images/multi_high_five.mp4" poster="images/multi_high_five_poster.jpg" controls autoplay muted loop playsinline aria-label="Two people reaching toward each other so their creatures' hands meet with a high five label and sparkles"></video><figcaption>High five: when the creatures' hands meet, they high-five with sparkles</figcaption></figure>
-    </div>
-    <figure>
-      <video src="images/multi_sword_fight.mp4" poster="images/multi_sword_fight_poster.jpg" controls autoplay muted loop playsinline aria-label="One creature picking up a sword and swinging it at the other creature, with bonk labels on each hit"></video>
-      <figcaption>Sword fight: one creature grabs the sword, and every hit on the other creature lands a "bonk!" (1.5× speed)</figcaption>
-    </figure>
-  </section>
+  
 
   <section id="journey">
     <h2>Our journey</h2>
-    <p>Sketch-to-Life didn't start out looking like this. Here are the versions we built, what each one fixed, and a direction we tried and then dropped.</p>
 
-    <h3>From clicking joints by hand to automatic joints</h3>
-    <p>In our first version, the user had to click the joints on their character by hand after drawing it. A joint is a point the drawing bends around, like a shoulder or a knee. Clicking 13 points in order works, but it is slow, and it interrupts the fun right after you finish drawing.</p>
+    <h3>1. Joint Embedding</h3>
+    <p>In our first version, the user had to click the joints on their character by hand after drawing it. Clicking 13 points in order works, but it is slow.</p>
     <p>Next we added automatic joint mapping. We run the pretrained pose model from Animated Drawings (Smith et al. 2023) on the drawing. It is a ResNet-50 that outputs a heatmap for each body keypoint, and we map its 17 keypoints onto our 13 joints. Users can still drag any joint to fix the mapping by hand, so the model gives a starting point and the user has the final say.</p>
     <figure>
       <img src="images/joints_manual_vs_auto.png" alt="The cat drawing with two skeletons on it: green joints placed by hand and red joints predicted by the model">
@@ -119,9 +107,9 @@
     </figure>
     <p>On our cat, the two agree closely on the head, shoulders, hands and feet. They differ most at the hips. We put the hips high inside the belly, and the model puts them lower and wider, at the tops of the legs. Differences like this are why we kept manual editing after adding the automatic mapping.</p>
 
-    <h3>From rigid paper-puppet pieces to smooth bending</h3>
-    <p>The first version moved the drawing like a paper puppet. Every pixel was assigned to its nearest bone, which cut the drawing into 10 rigid pieces: torso, head, and the upper and lower arms and legs. Each frame, every piece rotated as one solid unit to match the user's pose. To hide gaps, the piece underneath at each joint also got a small disc of its neighbor. It still looked rough around the joints, though. When an elbow or knee bent, the two pieces overlapped or pulled apart at a sharp crease, and bits of outline from one piece stuck out over the other.</p>
-    <p>We fixed this in two steps. The first attempt was replaced, but its ideas carried over into the second.</p>
+    <h3>2. Smoothing and Blending</h3>
+    <p>The first version moved the drawing like a paper puppet. Every pixel was assigned to its nearest bone, which cut the drawing into 10 rigid pieces: torso, head, and the upper and lower arms and legs. In each frame, every piece rotated as one unit to match the user's pose. To hide gaps, the piece underneath at each joint also got a small disc of its neighbor. When an elbow or knee bent, the two pieces overlapped or pulled apart at a sharp crease, and bits of outline from one piece stuck out over the other.</p>
+    <p>We had two approaches to this problem.</p>
 
     <table class="compare">
       <thead>
@@ -164,7 +152,7 @@
         </tr>
       </tbody>
     </table>
-    <p>The first attempt's ideas live on in version 2, done better. Its linear blend is now just ARAP's starting guess. Its distance-based weights became mesh-based harmonic weights. And its streak patch is no longer needed, because ARAP holds the shape together.</p>
+    <p>We kept the linear blend from the first iteration, which is now just ARAP's starting guess. Its distance-based weights became mesh-based harmonic weights. And its streak patch is no longer needed, because ARAP holds the shape together.</p>
 
     <figure>
       <video src="images/rigid_vs_smooth.mp4" poster="images/rigid_vs_smooth_poster.jpg" controls autoplay muted loop playsinline aria-label="The example cat moving through the same poses in version 1 (rigid pieces) and version 2 (ARAP mesh)"></video>
@@ -177,7 +165,7 @@
     </div>
     <p>Separately from bending, body tracking jitters from frame to frame, so joint positions also go through a One Euro filter. It smooths heavily when you hold still, which removes shaking, and lightly when you move fast, so the creature doesn't lag behind you. The ARAP mesh can still fold in extreme poses, but bent elbows and knees now look like one continuous drawing.</p>
 
-    <h3>Fixing the mesh when you walk</h3>
+    <h3>3. Fixing mesh during walking</h3>
     <p>When the tracked legs crossed, the cat's mesh folded at the hips. Arms swinging across the belly also wrinkled the outline. We limit the inward swing of the legs and lowered arms. Raised arms can still reach across the body.</p>
     <div class="mesh-comparison">
       <figure>
@@ -191,7 +179,7 @@
     </div>
     <p>When an arm was drawn touching the torso, lifting it could pull the torso along. We split the mesh along the limb's long edge, preserve its attachment at the shoulder or hip, and draw each new seam edge with its own body part.</p>
 
-    <h3>The tradeoff between jitter and lag</h3>
+    <h3>4. Timing</h3>
     <p>On a laptop at 1280 × 720, pose detection, the ARAP solve, and rendering took about 17 ms per frame combined. Smoothing changes how quickly the character responds to a change in pose.</p>
     <ol class="lag-stages" role="list" aria-label="Stages from pose detection to drawing the mesh">
       <li>Detect pose<strong>~10 ms</strong><small>Compute time</small></li>
@@ -201,15 +189,27 @@
     </ol>
     <p>The One Euro filter steadies held poses and raises the cutoff as motion speeds up. In <code>puppet.py</code>, a higher <code>--min-cutoff</code> reduces lag during slow movements but allows more jitter. A higher <code>--beta</code> makes the filter respond faster to quick moves.</p>
 
-    <h3>Interacting with objects and other characters</h3>
+    <h3>5. Interacting with objects and other characters</h3>
     <p>We match people across frames by torso position and a shirt-color histogram sampled between their shoulders and hips. Each character follows its own player. When the characters' forearms meet, they can high-five. When their heads touch, they can boop.</p>
     <p>In mirror mode, a fist near a prop grabs it and an open hand lets go. At release, hand velocity can become a throw. A ball bounces and rolls, and a mug follows the forearm angle until it tips far enough to pour. With two holders the object stretches between their hands. If the stretch holds, the faster pull can win the object.</p>
     <div class="pair">
       <figure><img src="images/multiplayer_sim.png" alt="Two simulated people, each with their own drawn creature standing next to them"><figcaption>Two people, two creatures (simulated scene)</figcaption></figure>
       <figure><img src="images/object_behaviors.png" alt="Drawn objects with different behaviors such as floating, bouncing and pouring"><figcaption>Examples of prop behaviors</figcaption></figure>
     </div>
+    <section id="multiplayer">
+      <h2>Multiperson interaction</h2>
+      <p>Two people can play at once. Each picks a creature, and each creature finds its own person and copies only them. When the creatures touch, they react to each other.</p>
+      <div class="pair">
+        <figure><video src="images/multi_dance.mp4" poster="images/multi_dance_poster.jpg" controls autoplay muted loop playsinline aria-label="Two people dancing side by side while each drawn cat copies its own person"></video><figcaption>Dancing together: each creature copies its own person, side by side (1.5× speed)</figcaption></figure>
+        <figure><video src="images/multi_high_five.mp4" poster="images/multi_high_five_poster.jpg" controls autoplay muted loop playsinline aria-label="Two people reaching toward each other so their creatures' hands meet with a high five label and sparkles"></video><figcaption>High five: when the creatures' hands meet, they high-five with sparkles</figcaption></figure>
+      </div>
+      <figure>
+        <video src="images/multi_sword_fight.mp4" poster="images/multi_sword_fight_poster.jpg" controls autoplay muted loop playsinline aria-label="One creature picking up a sword and swinging it at the other creature, with bonk labels on each hit"></video>
+        <figcaption>Sword fight: one creature grabs the sword, and every hit on the other creature lands a "bonk!" (1.5× speed)</figcaption>
+      </figure>
+    </section>
 
-    <h4>Predicting a prop's behavior</h4>
+    <h4>6. Predicting a prop's behavior</h4>
     <p>We center the strokes, preserve their aspect ratio, and rasterize them to a 28 × 28 bitmap. We trained a small convolutional network from scratch on 345 Quick, Draw! categories. The training script samples 1,200 drawings per category and augments them with wobble, rotation, scale, stroke thickness changes, and blur to approximate noisy air drawings.</p>
     <p>The sandbox limits guesses to 84 object labels and pools probabilities for labels with the same behavior. A cup, coffee cup, and mug can all pour. If both the name and the behavior are uncertain, the sketch stays a plain object you can carry or throw.</p>
     <p>On 51,750 held-out Quick, Draw! sketches, the classifier reached <strong>62% exact-name accuracy</strong> and <strong>80% top-three accuracy</strong>. On the object subset, restricting the label set raised the sandbox's behavior accuracy from 67% to 84%. These scores come from online Quick, Draw! sketches.</p>
@@ -229,18 +229,18 @@
         <figure><video src="images/feature_wear_hat.mp4" poster="images/feature_wear_hat_poster.jpg" controls autoplay muted loop playsinline aria-label="The cat picking up a hat and putting it on its head, with a looking good label"></video><figcaption>Wearing: let go of the hat on the cat's head and it puts it on ("looking good!")</figcaption></figure>
       </div>
     </section>
-    
-    <h3>One place to play: the sandbox</h3>
+
+    <h3>7. Sandbox</h3>
     <p>The sandbox puts the character picker, joint editor, and live scene in one window. Pick one or two creatures or draw your own. The editor fits a 13-point joint template to the cutout, then lets you drag each point into place. Mouse mode uses the same scene without a camera.</p>
 
-    <h4>Tracking hands from across the room</h4>
+    <h4>8. Tracking hands from across the room</h4>
     <p>We match each detected hand to the nearest wrist from the body tracker and classify the gesture from 21 landmarks. When a hand is too small for the full-frame pass, we crop just beyond the wrist along the forearm, upscale the crop to 256 × 256, then map recovered landmarks back to the camera frame. Four matching frames are needed to change the stable gesture label.</p>
 
-    <h4>Keeping drawing and movement gestures distinct</h4>
+    <h4>9. Keeping drawing and movement gestures distinct</h4>
     <p>The sandbox waits for three pinch frames before opening a prop sketch and blocks the shortcut during walk-in-place. The first player to start owns the sketch. A 0.30-second thumbs-up places the prop near the center of the strokes. Until the player releases the gesture, it belongs to the sketch so it cannot also command a jump.</p>
     <p>Switching to remote control requires two continuous seconds of live peace detections from the same hand and a confirmed release before another switch. One open palm steers, two cheer, a thumbs-up jumps, and a fist stops walking. The remote controller generates a stick-figure pose and sends it through the same rig, so the creature keeps its proportions in both modes.</p>
 
-    <h4>Walking in place</h4>
+    <h4>10. Walking in place</h4>
     <p>In 2.5D mirror mode, we measure knee and ankle lift relative to the hips. Two alternating steps within two seconds start walking when the torso is turned at least 20°. Returning below 13° stops walking, so small changes near the starting angle do not toggle it back and forth.</p>
 
     <h3>Other ideas we tried</h3>
