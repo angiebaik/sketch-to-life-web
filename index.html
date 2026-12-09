@@ -11,6 +11,7 @@
   body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif; }
   main, header, footer { max-width:820px; margin:0 auto; padding:0 20px; }
   header { padding-top:64px; }
+  h1 img.logo { display:block; width:min(420px,90%); height:auto; margin:0; border:none; border-radius:0; background:none; }
   h1 { font-size:clamp(2.2rem,7vw,3.4rem); line-height:1.1; margin:0 0 12px; letter-spacing:-.02em; }
   h2 { margin:56px 0 12px; font-size:1.5rem; border-bottom:3px solid var(--ink); padding-bottom:6px; }
   h3 { margin:28px 0 4px; font-size:1.1rem; }
@@ -37,7 +38,7 @@
 </head>
 <body>
 <header>
-  <h1>Sketch-to-Life</h1>
+  <h1><img class="logo" src="images/sketch2life_header_web.png" alt="Sketch-to-Life" width="526" height="375"></h1>
   <p class="lead">Draw a creature in the air with your finger, then watch it copy your movements live in the camera feed.</p>
   <nav><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#features">Features</a><a href="#journey">Our journey</a><a href="#limits">Limitations</a><a href="#run">Run it</a><a href="https://github.com/clairetsu/cs180-sketch-to-life">Code</a></nav>
 </header>
@@ -45,8 +46,8 @@
   <section id="demo">
     <h2>Demo</h2>
     <figure>
-      <video src="images/demo.mp4" poster="images/demo_poster.jpg" controls autoplay muted loop playsinline></video>
-      <figcaption>The example cat (right) copying a scripted stick-figure pose (green). These are synthetic poses, not a webcam recording.</figcaption>
+      <video src="images/motion_tracking_demo.mp4" poster="images/motion_tracking_demo_poster.jpg" controls autoplay muted loop playsinline aria-label="A drawn bear standing next to a person in a lobby and copying their arm and leg movements live, including turning around"></video>
+      <figcaption>A drawn bear copying a person live from the camera, including turning around. Green lines show the body tracking.</figcaption>
     </figure>
   </section>
 
